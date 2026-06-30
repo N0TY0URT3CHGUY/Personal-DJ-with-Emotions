@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emotion DJ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #07070f;
+      color: #eaeaf0;
+      font-family: 'Inter', system-ui, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .content {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      padding: 0 24px;
+      max-width: 760px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(12px);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 6vw, 5rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -2px;
+    }
+
+    .line-plain { display: block; color: #eaeaf0; }
+
+    .line-gradient {
+      display: block;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: rgba(255,255,255,0.45);
+      font-weight: 400;
+      line-height: 1.6;
+      max-width: 500px;
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 36px;
+      border-radius: 999px;
+      background: #fff;
+      color: #07070f;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+      box-shadow: 0 0 40px rgba(255,255,255,0.15);
+    }
+
+    .cta:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 60px rgba(255,255,255,0.25);
+    }
+
+    .cta:active { transform: scale(0.98); }
+
+    .cta-arrow {
+      font-size: 1.1rem;
+      transition: transform 0.2s;
+    }
+    .cta:hover .cta-arrow { transform: translateX(4px); }
+
+    .hint {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.2);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bg"></canvas>
+
+  <div class="content">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      AI-powered · Real-time
+    </div>
+
+    <h1>
+      <span class="line-plain">Welcome to your</span>
+      <span class="line-gradient">personal DJ room</span>
+    </h1>
+
+    <p>Where your DJ reads your emotions and curates the perfect soundtrack — live, from your face.</p>
+
+    <a href="/app" class="cta">
+      Let's Get Rollin'
+      <span class="cta-arrow">→</span>
+    </a>
+
+    <span class="hint">Allow camera access when prompted</span>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('bg');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 14);
+
+    // ── Lights ──
+    scene.add(new THREE.AmbientLight(0x111133, 3));
+    const rimLight = new THREE.DirectionalLight(0x8080ff, 2);
+    rimLight.position.set(-5, 5, -5);
+    scene.add(rimLight);
+
+    const orbLight = new THREE.PointLight(0xffffff, 6, 30);
+    orbLight.position.set(0, 0, 0);
+    scene.add(orbLight);
+
+    // ── Central orb ──
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(1.8, 128, 128),
+      new THREE.MeshStandardMaterial({
+        color: 0x9b8fff,
+        emissive: 0x5533cc,
+        emissiveIntensity: 0.6,
+        roughness: 0.15,
+        metalness: 0.85,
+      })
+    );
+    scene.add(orb);
+
+    // Inner glow sphere
+    const glowMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0x6644ff, transparent: true, opacity: 0.07, side: THREE.BackSide })
+    );
+    scene.add(glowMesh);
+
+    // ── Equalizer ring ──
+    const BAR_COUNT = 64;
+    const RING_RADIUS = 5.5;
+    const bars = [];
+    const barGroup = new THREE.Group();
+
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const angle = (i / BAR_COUNT) * Math.PI * 2;
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 1, 0.18),
+        new THREE.MeshStandardMaterial({
+          color: 0x7c6ff7,
+          emissive: 0x5533cc,
+          emissiveIntensity: 0.8,
+          roughness: 0.3,
+          metalness: 0.6,
+        })
+      );
+      bar.position.set(
+        Math.cos(angle) * RING_RADIUS,
+        0,
+        Math.sin(angle) * RING_RADIUS
+      );
+      bar.lookAt(0, 0, 0);
+      barGroup.add(bar);
+      bars.push({ mesh: bar, offset: (i / BAR_COUNT) * Math.PI * 2 });
+    }
+    scene.add(barGroup);
+
+    // ── Outer ring of thin lines ──
+    const ringGeo = new THREE.RingGeometry(7.2, 7.25, 128);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x4433aa, transparent: true, opacity: 0.3, side: THREE.DoubleSide });
+    const ring1 = new THREE.Mesh(ringGeo, ringMat);
+    ring1.rotation.x = Math.PI / 2;
+    scene.add(ring1);
+
+    const ring2 = new THREE.Mesh(
+      new THREE.RingGeometry(8.5, 8.52, 128),
+      new THREE.MeshBasicMaterial({ color: 0x3322aa, transparent: true, opacity: 0.15, side: THREE.DoubleSide })
+    );
+    ring2.rotation.x = Math.PI / 2;
+    scene.add(ring2);
+
+    // ── Particle field ──
+    const PARTICLE_COUNT = 2200;
+    const positions = new Float32Array(PARTICLE_COUNT * 3);
+    for (let i = 0; i < PARTICLE_COUNT * 3; i++) {
+      positions[i] = (Math.random() - 0.5) * 60;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particles = new THREE.Points(
+      particleGeo,
+      new THREE.PointsMaterial({ color: 0xaaaaff, size: 0.06, transparent: true, opacity: 0.5 })
+    );
+    scene.add(particles);
+
+    // ── Color palette (cycles through emotion hues) ──
+    const palette = [
+      new THREE.Color(0x7c6ff7), // purple
+      new THREE.Color(0x3b82f6), // blue
+      new THREE.Color(0x10b981), // green
+      new THREE.Color(0xf59e0b), // amber
+      new THREE.Color(0xec4899), // pink
+    ];
+    let palIdx = 0;
+    let palT = 0;
+    const currentColor = palette[0].clone();
+
+    // ── Mouse parallax ──
+    let mouseX = 0, mouseY = 0;
+    let targetX = 0, targetY = 0;
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / innerWidth  - 0.5) * 2;
+      mouseY = (e.clientY / innerHeight - 0.5) * 2;
+    });
+
+    // ── Resize ──
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    // ── Animate ──
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Color cycle
+      palT += 0.003;
+      if (palT >= 1) { palT = 0; palIdx = (palIdx + 1) % palette.length; }
+      const nextIdx = (palIdx + 1) % palette.length;
+      currentColor.lerpColors(palette[palIdx], palette[nextIdx], palT);
+
+      orb.material.color.set(currentColor);
+      orb.material.emissive.set(currentColor).multiplyScalar(0.4);
+      orbLight.color.set(currentColor);
+      bars.forEach(b => {
+        b.mesh.material.color.set(currentColor);
+        b.mesh.material.emissive.set(currentColor).multiplyScalar(0.5);
+      });
+
+      // Animate equalizer bars
+      bars.forEach((b, i) => {
+        const wave =
+          Math.sin(t * 2.5 + b.offset) * 0.35 +
+          Math.sin(t * 1.3 + b.offset * 1.7) * 0.25 +
+          Math.sin(t * 4.1 + b.offset * 0.5) * 0.1;
+        const h = 0.3 + Math.abs(wave) * 3.5;
+        b.mesh.scale.y = h;
+        b.mesh.position.y = (h - 1) * 0.5;
+      });
+
+      // Rotate ring and orb
+      barGroup.rotation.y = t * 0.12;
+      orb.rotation.y = t * 0.3;
+      orb.rotation.z = t * 0.1;
+      glowMesh.rotation.y = -t * 0.2;
+      particles.rotation.y = t * 0.02;
+
+      // Camera mouse parallax
+      targetX += (mouseX * 2 - targetX) * 0.04;
+      targetY += (-mouseY * 1.5 - targetY) * 0.04;
+      camera.position.x = targetX;
+      camera.position.y = targetY;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

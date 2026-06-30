@@ -1,0 +1,21 @@
+# Credentials — never commit these
+.env
+backend/.cache
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Model weights cache (downloaded automatically on first run)
+backend/emotion_ferplus.onnx
+~/.deepface/
+~/.cache/huggingface/
+
+# OS
+.DS_Store
+Thumbs.db
